@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BingeBuddy - True Cinema Experience</title>
+  <!-- Tailwind CSS Play CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Vue 3 CDN -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* Custom scrollbar matching dark UI */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-[#0A0A0A] text-white selection:bg-[#00E5FF] selection:text-black antialiased font-sans">
+
+  <div id="app" v-cloak>
+    <!-- LOGIN PAGE -->
+    <div v-if="!isLoggedIn" class="min-h-screen flex items-center justify-center p-4">
+      <div class="bg-white/5 backdrop-blur-3xl border border-white/10 w-full max-w-md p-10 rounded-[2.5rem] shadow-2xl flex flex-col">
+        <div class="flex flex-col items-center mb-12">
+          <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#00E5FF] to-[#FF2D78] flex items-center justify-center mb-6 shadow-lg rotate-3">
+            <span class="text-3xl font-black text-white">B</span>
+          </div>
+          <h1 class="text-3xl font-black tracking-[0.2em] text-[#00E5FF] uppercase italic">BINGEBUDDY</h1>
+          <p class="text-white/40 text-[10px] font-bold uppercase tracking-widest mt-2">True Cinema Experience</p>
+        </div>
+        <div class="space-y-4 mb-10">
+          <label class="text-[10px] uppercase font-black text-white/40 block">Email Address</label>
+          <input type="email" placeholder="email@example.com" class="w-full bg-white/5 border border-white/10 text-white p-4 rounded-xl focus:outline-none focus:border-[#00E5FF] transition-all" />
+          <label class="text-[10px] uppercase font-black text-white/40 block mt-4">Password</label>
+          <input type="password" placeholder="********" class="w-full bg-white/5 border border-white/10 text-white p-4 rounded-xl focus:outline-none focus:border-[#00E5FF] transition-all" />
+        </div>
+        <div class="space-y-4">
+          <button @click="handleLogin('User')" class="w-full py-4 text-base bg-[#00E5FF] text-[#00363d] rounded-xl font-bold uppercase tracking-wider hover:shadow-[0_0_25px_rgba(0,229,255,0.4)] active:scale-95 transition-all duration-300">Sign In Now</button>
+          <button @click="handleLogin('Guest')" class="w-full py-4 text-base bg-white/5 border border-white/10 rounded-xl font-bold uppercase tracking-wider hover:bg-white/10 active:scale-95 transition-all duration-300">Continue as Guest</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN DASHBOARD -->
+    <div v-else>
+      <!-- Initial Loading Screen -->
+      <div v-if="loading" class="min-h-screen flex flex-col items-center justify-center text-white">
+        <i data-lucide="loader-2" class="w-16 h-16 text-[#00E5FF] animate-spin mb-6"></i>
+        <p class="uppercase tracking-[0.4em] font-black italic text-sm animate-pulse">Initializing BingeBuddy...</p>
+      </div>
+
+      <!-- App Shell -->
+      <div v-else class="min-h-screen flex flex-col pb-24 xl:pb-0">
+        <!-- Header -->
+        <header class="fixed top-0 z-50 w-full bg-[#0A0A0A]/60 backdrop-blur-2xl border-b border-white/5 flex justify-between items-center px-6 sm:px-16 h-24">
+          <div class="flex items-center gap-6 cursor-pointer group" @click="activeTab = 'home'">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#00E5FF] to-[#FF2D78] flex items-center justify-center shadow-lg rotate-3 group-hover:rotate-0 transition-all">
+              <span class="text-2xl font-black text-white">B</span>
+            </div>
+            <span class="text-2xl sm:text-3xl font-black text-[#00E5FF] tracking-[0.25em] uppercase italic drop-shadow-xl hidden sm:block">BINGEBUDDY</span>
+          </div>
+          
+          <nav class="hidden xl:flex gap-12">
+            <button v-for="t in tabs" :key="t.id" @click="activeTab = t.id"
+              :class="['text-[11px] font-black uppercase tracking-[0.3em] relative py-2 transition-all', activeTab === t.id ? 'text-[#00E5FF]' : 'text-white/40 hover:text-white']">
+              {{ t.label }}
+              <div v-if="activeTab === t.id" class="absolute bottom-0 left-0 w-full h-1 bg-[#00E5FF] rounded-full shadow-[0_0_10px_#00E5FF]"></div>
+            </button>
+          </nav>
+          
+          <div class="flex items-center gap-6">
+            <i data-lucide="search" class="w-5 h-5 text-white/30 cursor-pointer hover:text-[#00E5FF]"></i>
+            <div @click="activeTab = 'account'" class="w-12 h-12 rounded-full border border-white/10 bg-white/5 flex items-center justify-center overflow-hidden cursor-pointer hover:border-[#00E5FF]/40 transition-all">
+              <i data-lucide="user" :class="['w-6 h-6', activeTab === 'account' ? 'text-[#00E5FF]' : 'text-white/40']"></i>
+            </div>
+          </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="flex-grow pt-24">
+          <div class="max-w-[1700px] mx-auto sm:px-16">
+            
+            <!-- HOME TAB -->
+            <div v-if="activeTab === 'home'" class="transition-all duration-500">
+              <!-- Featured Backdrop Slider -->
+              <section v-if="featured" class="relative w-full h-[550px] sm:h-[700px] overflow-hidden -mt-10 mb-16">
+                <div class="absolute inset-0">
+                  <img :src="BACKDROP_BASE + featured.backdrop_path" class="w-full h-full object-cover" alt="Featured media background" />
+                  <div class="absolute inset-0 bg-gradient-to-t from-[#0A0A0A] via-[#0A0A0A]/40 to-transparent"></div>
+                  <div class="absolute inset-0 bg-gradient-to-r from-[#0A0A0A] via-[#0A0A0A]/20 to-transparent"></div>
+                </div>
+                <div class="relative h-full flex flex-col justify-end px-6 sm:px-16 pb-24 max-w-5xl text-left">
+                  <h1 class="text-5xl sm:text-7xl font-black text-white mb-6 uppercase italic tracking-tighter drop-shadow-2xl leading-none">
+                    {{ featured.title || featured.name }}
+                  </h1>
+                  <p class="text-white/70 text-sm sm:text-lg max-w-2xl mb-10 line-clamp-3 leading-relaxed">{{ featured.overview }}</p>
+                  <div class="flex gap-5">
+                    <button @click="setSelectedItem(featured)" class="px-8 py-4 bg-[#00E5FF] text-[#00363d] rounded-xl font-bold uppercase tracking-wider flex items-center gap-2 hover:shadow-[0_0_25px_rgba(0,229,255,0.4)] transition-all">
+                      <i data-lucide="play" class="w-5 h-5 fill-current"></i> Watch Now
+                    </button>
+                    <button @click="setSelectedItem(featured)" class="px-8 py-4 bg-white/5 border border-white/10 rounded-xl font-bold uppercase tracking-wider flex items-center gap-2 hover:bg-white/10 transition-all">
+                      <i data-lucide="info" class="w-5 h-5"></i> Details
+                    </button>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Movies Grid -->
+              <section class="mb-20 px-4 sm:px-0">
+                <div class="flex justify-between items-end mb-8">
+                  <div class="flex flex-col gap-2">
+                    <div class="w-10 h-1.5 bg-[#00E5FF] rounded-full shadow-[0_0_10px_#00E5FF]"></div>
+                    <h2 class="text-xl sm:text-2xl font-black uppercase tracking-widest text-white italic">Trending Movies</h2>
+                  </div>
+                </div>
+                <div class="flex gap-8 overflow-x-auto pb-10 snap-x no-scrollbar">
+                  <div v-for="item in movies" :key="item.id" class="min-w-[200px] md:min-w-[280px] snap-start group cursor-pointer" @click="setSelectedItem(item)">
+                    <div class="relative aspect-[2/3] bg-[#1c1b1b] rounded-2xl overflow-hidden border border-white/5 hover:border-[#00E5FF]/40 transition-all duration-500">
+                      <img :src="IMAGE_BASE + item.poster_path" class="absolute inset-0 w-full h-full object-cover transition-all duration-700 group-hover:scale-110" alt="Poster image" />
+                      <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent"></div>
+                      <button @click.stop="toggleWatchlist(item.id)" :class="['absolute top-4 right-4 w-10 h-10 rounded-full backdrop-blur-xl flex items-center justify-center border transition-all active:scale-75 z-20', watchlistIds.includes(item.id) ? 'bg-[#FF2D78]/20 text-[#FF2D78] border-[#FF2D78]/50' : 'bg-white/10 text-white border-white/20 hover:bg-[#FF2D78]']">
+                        <i data-lucide="heart" :class="['w-5 h-5', watchlistIds.includes(item.id) ? 'fill-current' : '']"></i>
+                      </button>
+                    </div>
+                    <div class="text-left px-2 mt-4">
+                      <h3 class="font-black text-white group-hover:text-[#00E5FF] truncate uppercase italic tracking-tighter text-lg">{{ item.title || item.name }}</h3>
+                      <p class="text-[11px] text-white/40 font-bold uppercase mt-1 tracking-widest">{{ getYear(item) }}</p>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Series Grid -->
+              <section class="mb-20 px-4 sm:px-0">
+                <div class="flex justify-between items-end mb-8">
+                  <div class="flex flex-col gap-2">
+                    <div class="w-10 h-1.5 bg-[#00E5FF] rounded-full shadow-[0_0_10px_#00E5FF]"></div>
+                    <h2 class="text-xl sm:text-2xl font-black uppercase tracking-widest text-white italic">Hot Series</h2>
+                  </div>
+                </div>
+                <div class="flex gap-8 overflow-x-auto pb-10 snap-x no-scrollbar">
+                  <div v-for="item in tvSeries" :key="item.id" class="min-w-[200px] md:min-w-[280px] snap-start group cursor-pointer" @click="setSelectedItem(item)">
+                    <div class="relative aspect-[2/3] bg-[#1c1b1b] rounded-2xl overflow-hidden border border-white/5 hover:border-[#00E5FF]/40 transition-all duration-500">
+                      <img :src="IMAGE_BASE + item.poster_path" class="absolute inset-0 w-full h-full object-cover transition-all duration-700 group-hover:scale-110" alt="Poster image" />
+                      <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent"></div>
+                      <button @click.stop="toggleWatchlist(item.id)" :class="['absolute top-4 right-4 w-10 h-10 rounded-full backdrop-blur-xl flex items-center justify-center border transition-all active:scale-75 z-20', watchlistIds.includes(item.id) ? 'bg-[#FF2D78]/20 text-[#FF2D78] border-[#FF2D78]/50' : 'bg-white/10 text-white border-white/20 hover:bg-[#FF2D78]']">
+                        <i data-lucide="heart" :class="['w-5 h-5', watchlistIds.includes(item.id) ? 'fill-current' : '']"></i>
+                      </button>
+                    </div>
+                    <div class="text-left px-2 mt-4">
+                      <h3 class="font-black text-white group-hover:text-[#00E5FF] truncate uppercase italic tracking-tighter text-lg">{{ item.title || item.name }}</h3>
+                      <p class="text-[11px] text-white/40 font-bold uppercase mt-1 tracking-widest">{{ getYear(item) }}</p>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <!-- RECOMMENDATION WIZARD TAB -->
+            <div v-if="activeTab === 'wizard'" class="max-w-3xl mx-auto flex flex-col py-10 px-6">
+              <div v-if="wizardStep < 3" class="bg-white/5 backdrop-blur-3xl border border-white/10 p-10 sm:p-20 rounded-[3rem] shadow-2xl relative">
+                <button v-if="wizardStep > 0" @click="wizardStep--" class="absolute top-8 left-8 text-white/40 hover:text-[#00E5FF] flex items-center gap-2 uppercase font-black text-xs">
+                  <i data-lucide="arrow-left" class="w-4 h-4"></i> Back
+                </button>
+
+                <!-- Step 1: Age Selection -->
+                <div v-if="wizardStep === 0" class="text-center">
+                  <h2 class="text-4xl font-black uppercase text-white mb-2 italic">How old are you?</h2>
+                  <p class="text-white/30 text-xs font-bold uppercase mb-10 tracking-[0.2em]">Step 1 of 3</p>
+                  <input type="number" v-model="wizardSelections.age" class="w-40 mx-auto text-center text-6xl font-black border-b-4 border-[#00E5FF] bg-transparent p-4 mb-10 focus:outline-none text-white" />
+                  <p v-if="wizardError" class="text-[#FF2D78] text-xs font-black mb-6 uppercase">{{ wizardError }}</p>
+                  <button @click="handleAgeSubmit" class="w-full py-5 bg-[#00E5FF] text-[#00363d] rounded-xl font-bold uppercase tracking-wider text-lg hover:shadow-[0_0_25px_rgba(0,229,255,0.4)] transition-all">Continue</button>
+                </div>
+
+                <!-- Step 2: Format Selection -->
+                <div v-if="wizardStep === 1" class="text-center">
+                  <h2 class="text-4xl font-black uppercase text-white mb-10 italic">What's the format?</h2>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <button @click="handleWizardChoice({ type: 'movie' })" class="bg-white/5 border border-white/10 p-12 rounded-2xl flex flex-col items-center hover:bg-white/10 hover:border-[#00E5FF]/40 transition-all font-bold uppercase">
+                      <i data-lucide="film" class="w-12 h-12 mb-4 text-[#00E5FF]"></i> Movie
+                    </button>
+                    <button @click="handleWizardChoice({ type: 'series' })" class="bg-white/5 border border-white/10 p-12 rounded-2xl flex flex-col items-center hover:bg-white/10 hover:border-[#FF2D78]/40 transition-all font-bold uppercase">
+                      <i data-lucide="tv" class="w-12 h-12 mb-4 text-[#FF2D78]"></i> Series
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Step 3: Mood/Genre Selection -->
+                <div v-if="wizardStep === 2" class="text-center">
+                  <h2 class="text-4xl font-black uppercase text-white mb-10 italic">Mood?</h2>
+                  <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                    <button v-for="g in genres" :key="g" @click="handleWizardChoice({ genre: g })" class="py-6 bg-white/5 border border-white/10 rounded-xl hover:bg-white/10 hover:border-[#00E5FF]/40 transition-all font-bold uppercase">
+                      {{ g }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Recommendation Result -->
+              <div v-else class="bg-white/5 backdrop-blur-3xl border border-white/10 p-10 rounded-[3rem] text-center shadow-2xl">
+                <h2 class="text-3xl font-black uppercase mb-10 text-white italic">Your Perfect Match</h2>
+                <div v-if="isMatching" class="flex flex-col items-center justify-center py-20">
+                  <i data-lucide="loader-2" class="w-12 h-12 text-[#00E5FF] animate-spin mb-4"></i>
+                  <p class="uppercase font-black text-xs text-white/40 tracking-widest italic">Analyzing Moods...</p>
+                </div>
+                <div v-else-if="wizardResult" class="max-w-[220px] mx-auto mb-10 cursor-pointer" @click="setSelectedItem(wizardResult)">
+                  <div class="relative aspect-[2/3] rounded-2xl overflow-hidden border border-white/5">
+                    <img :src="IMAGE_BASE + wizardResult.poster_path" class="absolute inset-0 w-full h-full object-cover" alt="Wizard result cover" />
+                  </div>
+                  <h3 class="text-xl font-black text-white mt-6 uppercase italic">{{ wizardResult.title || wizardResult.name }}</h3>
+                </div>
+                <button @click="resetWizard" class="w-full py-5 bg-[#00E5FF] text-[#00363d] rounded-xl font-bold uppercase tracking-wider text-lg hover:shadow-[0_0_25px_rgba(0,229,255,0.4)] transition-all">Try Again</button>
+              </div>
+            </div>
+
+            <!-- KIDS TABS -->
+            <div v-if="activeTab === 'kids'" class="px-4 sm:px-0">
+              <div class="bg-[#FEC931] text-black p-10 sm:p-20 rounded-[4rem] text-center mb-20 shadow-2xl relative overflow-hidden mt-10">
+                <i data-lucide="smile" class="w-24 h-24 mx-auto mb-6 drop-shadow-lg"></i>
+                <h1 class="text-5xl sm:text-7xl font-black uppercase italic tracking-tighter mb-4 leading-none">Kids Kingdom</h1>
+                <p class="text-xl font-bold uppercase tracking-widest text-black/60">Adventure awaits the little explorers</p>
+              </div>
+              
+              <!-- Kids Content Grid -->
+              <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-8">
+                <div v-for="item in getKidsContent()" :key="item.id" class="group cursor-pointer" @click="setSelectedItem(item)">
+                  <div class="relative aspect-[2/3] bg-[#1c1b1b] rounded-2xl overflow-hidden border border-white/5 hover:border-[#FEC931]/40 transition-all duration-500">
+                    <img :src="IMAGE_BASE + item.poster_path" class="absolute inset-0 w-full h-full object-cover" alt="Kids poster image" />
+                  </div>
+                  <h3 class="mt-4 font-black text-white group-hover:text-[#FEC931] truncate uppercase italic">{{ item.title || item.name }}</h3>
+                </div>
+              </div>
+            </div>
+
+            <!-- WATCHLIST TAB -->
+            <div v-if="activeTab === 'favs'" class="p-8 sm:p-0 pt-10">
+              <div class="flex flex-col gap-2 mb-8">
+                <div class="w-10 h-1.5 bg-[#00E5FF] rounded-full shadow-[0_0_10px_#00E5FF]"></div>
+                <h2 class="text-xl sm:text-2xl font-black uppercase tracking-widest text-white italic">My Watchlist</h2>
+              </div>
+              <div v-if="getWatchlistContent().length > 0" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-10">
+                <div v-for="item in getWatchlistContent()" :key="item.id" class="group cursor-pointer relative" @click="setSelectedItem(item)">
+                  <div class="relative aspect-[2/3] bg-[#1c1b1b] rounded-2xl overflow-hidden border border-white/5 hover:border-[#00E5FF]/40 transition-all duration-500">
+                    <img :src="IMAGE_BASE + item.poster_path" class="absolute inset-0 w-full h-full object-cover" alt="Watchlist poster image" />
+                    <button @click.stop="toggleWatchlist(item.id)" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-[#FF2D78]/20 text-[#FF2D78] border border-[#FF2D78]/50 flex items-center justify-center transition-all z-20">
+                      <i data-lucide="heart" class="w-5 h-5 fill-current"></i>
+                    </button>
+                  </div>
+                  <h3 class="mt-4 font-black text-white group-hover:text-[#00E5FF] truncate uppercase italic">{{ item.title || item.name }}</h3>
+                </div>
+              </div>
+              <div v-else class="py-48 text-center border-4 border-dashed border-white/5 rounded-[4rem] bg-white/[0.01]">
+                <i data-lucide="heart" class="w-20 h-20 text-white/5 mx-auto mb-6 animate-pulse"></i>
+                <p class="text-white/20 font-black uppercase tracking-[0.4em] italic text-sm">Your list is empty</p>
+              </div>
+            </div>
+
+            <!-- ACCOUNT TAB -->
+            <div v-if="activeTab === 'account'" class="max-w-2xl mx-auto py-20 px-6">
+              <div class="bg-white/5 backdrop-blur-3xl border border-white/10 p-12 rounded-[3rem] text-center shadow-2xl">
+                <div class="w-24 h-24 rounded-full bg-gradient-to-br from-[#00E5FF] to-[#FF2D78] flex items-center justify-center mx-auto mb-8 border-4 border-white/10 shadow-lg">
+                  <i data-lucide="user" class="w-12 h-12 text-white"></i>
+                </div>
+                <h2 class="text-4xl font-black uppercase text-white mb-2 italic">{{ userProfile.name }}</h2>
+                <p class="text-[#00E5FF] font-black uppercase text-xs tracking-[0.3em] mb-10">{{ userProfile.type }} Status</p>
+                <div class="space-y-4 mb-10 text-left">
+                  <div class="flex justify-between p-4 border-b border-white/5">
+                    <span class="text-white/40 uppercase font-black text-[10px]">Email:</span>
+                    <span class="text-white font-bold">{{ userProfile.type.toLowerCase() }}@bingebuddy.com</span>
+                  </div>
+                  <div class="flex justify-between p-4 border-b border-white/5">
+                    <span class="text-white/40 uppercase font-black text-[10px]">Region:</span>
+                    <span class="text-white font-bold">Global Cinema</span>
+                  </div>
+                </div>
+                <button @click="isLoggedIn = false" class="w-full py-5 bg-[#FF2D78] text-white rounded-xl font-bold uppercase tracking-wider text-lg hover:shadow-[0_0_25px_rgba(255,45,120,0.4)] flex items-center justify-center gap-2 transition-all">
+                  <i data-lucide="log-out" class="w-6 h-6"></i> Sign Out
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </main>
+
+        <!-- Mobile Nav Bar -->
+        <nav class="xl:hidden fixed bottom-0 left-0 right-0 bg-black/80 backdrop-blur-3xl border-t border-[#00E5FF]/20 h-24 flex justify-around items-center z-50 rounded-t-[3rem] shadow-[0_-10px_50px_rgba(0,0,0,0.5)]">
+          <button v-for="t in tabs" :key="t.id" @click="activeTab = t.id"
+            :class="['flex flex-col items-center justify-center gap-1 w-full h-full transition-all', activeTab === t.id ? 'text-[#00E5FF] scale-110' : 'text-white/30']">
+            <i :data-lucide="t.icon" class="w-6 h-6"></i>
+            <span class="text-[9px] uppercase tracking-wider font-bold">{{ t.label }}</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- ITEM DETAIL MODAL -->
+      <div v-if="selectedItem" class="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-12 bg-black/95 backdrop-blur-2xl" @click="selectedItem = null">
+        <div class="bg-[#0A0A0A] border border-white/10 w-full max-w-5xl max-h-[90vh] overflow-y-auto rounded-[3.5rem] relative" @click.stop>
+          <button @click="selectedItem = null" class="absolute top-6 right-6 z-[110] p-4 bg-black/40 backdrop-blur-xl rounded-full text-white border border-white/10 hover:bg-[#FF2D78] transition-all">
+            <i data-lucide="x" class="w-6 h-6"></i>
+          </button>
+          
+          <div class="grid grid-cols-1 lg:grid-cols-2">
+            <!-- Left Side Video/Image -->
+            <div class="relative h-[250px] lg:h-[600px] bg-black">
+              <iframe v-if="videoKey" :src="'https://www.youtube.com/embed/' + videoKey + '?autoplay=1&mute=0'" class="w-full h-full border-0 animate-fade-in" allow="autoplay; encrypted-media" allowfullscreen title="Trailer"></iframe>
+              <img v-else :src="BACKDROP_BASE + selectedItem.backdrop_path" class="w-full h-full object-cover opacity-60" alt="Backdrop image" />
+              <div class="absolute inset-0 bg-gradient-to-r from-[#0A0A0A] via-transparent to-transparent pointer-events-none hidden lg:block"></div>
+            </div>
+            <!-- Right Side Details -->
+            <div class="p-8 sm:p-12 flex flex-col justify-center text-left">
+              <h2 class="text-3xl sm:text-5xl font-black text-white mb-6 uppercase italic leading-none">{{ selectedItem.title || selectedItem.name }}</h2>
+              <p class="text-white/60 mb-8 text-sm sm:text-base leading-relaxed">{{ selectedItem.overview }}</p>
+              <div class="flex flex-col sm:flex-row gap-4">
+                <button class="flex-1 py-4 bg-[#00E5FF] text-[#00363d] rounded-xl font-bold uppercase tracking-wider text-base hover:shadow-[0_0_20px_rgba(0,229,255,0.4)] transition-all">Watch Now</button>
+                <button @click="toggleWatchlist(selectedItem.id)" class="flex-1 py-4 bg-white/5 border border-white/10 rounded-xl font-bold uppercase tracking-wider text-base hover:bg-white/10 transition-all">
+                  {{ watchlistIds.includes(selectedItem.id) ? 'Remove from List' : 'Save to List' }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TMDB_KEY = "39d40659d5f290d78ec3f2e717649df2"; 
+    const BASE_URL = "https://api.themoviedb.org/3";
+    const IMAGE_BASE = "https://image.tmdb.org/t/p/w500";
+    const BACKDROP_BASE = "https://image.tmdb.org/t/p/original";
+
+    const { createApp, ref, computed, onMounted, nextTick, watch } = Vue;
+
+    createApp({
+      setup() {
+        const isLoggedIn = ref(false);
+        const loading = ref(false);
+        const activeTab = ref('home');
+        const movies = ref([]);
+        const tvSeries = ref([]);
+        const watchlistIds = ref([]);
+        const selectedItem = ref(null);
+        const videoKey = ref(null);
+        
+        const userProfile = ref({ name: "Phil", type: "Premium" });
+
+        // Navigation Tabs Config
+        const tabs = [
+          { id: 'home', label: 'Home', icon: 'home' },
+          { id: 'wizard', label: 'Wizard', icon: 'zap' },
+          { id: 'kids', label: 'Kids', icon: 'smile' },
+          { id: 'favs', label: 'Watchlist', icon: 'heart' }
+        ];
+
+        // Recommendation Wizard State
+        const wizardStep = ref(0);
+        const wizardSelections = ref({ age: "", type: null, genre: "" });
+        const wizardResult = ref(null);
+        const wizardError = ref("");
+        const isMatching = ref(false);
+        const genres = ["Action", "Comedy", "Drama", "Fantasy", "Horror", "Sci-Fi"];
+
+        const featured = computed(() => {
+          return movies.value.length ? movies.value[0] : null;
+        });
+
+        const activeContent = computed(() => {
+          return [...movies.value, ...tvSeries.value];
+        });
+
+        // Initialize Icons dynamically when view DOM updates
+        const updateIcons = () => {
+          nextTick(() => {
+            if (window.lucide) {
+              window.lucide.createIcons();
+            }
+          });
+        };
+
+        watch([activeTab, isLoggedIn, loading, selectedItem, wizardStep], () => {
+          updateIcons();
+        });
+
+        const handleLogin = (role) => {
+          userProfile.value.name = role === 'Guest' ? 'Guest Explorer' : 'Phil';
+          userProfile.value.type = role === 'Guest' ? 'Guest' : 'Premium';
+          isLoggedIn.value = true;
+          fetchInitialData();
+        };
+
+        const fetchInitialData = async () => {
+          loading.value = true;
+          try {
+            // Fetch Trending Movies
+            const moviesRes = await fetch(`${BASE_URL}/trending/movie/week?api_key=${TMDB_KEY}`);
+            const moviesData = await moviesRes.json();
+            movies.value = moviesData.results || [];
+
+            // Fetch Hot TV Series
+            const tvRes = await fetch(`${BASE_URL}/trending/tv/week?api_key=${TMDB_KEY}`);
+            const tvData = await tvRes.json();
+            tvSeries.value = tvData.results || [];
+          } catch (e) {
+            console.error("Failed to load TMDB details", e);
+          } finally {
+            loading.value = false;
+            updateIcons();
+          }
+        };
+
+        const getYear = (item) => {
+          const dateStr = item.release_date || item.first_air_date;
+          return dateStr ? dateStr.split('-')[0] : '';
+        };
+
+        const getKidsContent = () => {
+          // Mock kids content filtering (Animation/Family)
+          return [...movies.value, ...tvSeries.value].slice(3, 11);
+        };
+
+        const getWatchlistContent = () => {
+          return [...movies.value, ...tvSeries.value].filter(item => watchlistIds.value.includes(item.id));
+        };
+
+        const toggleWatchlist = (id) => {
+          if (watchlistIds.value.includes(id)) {
+            watchlistIds.value = watchlistIds.value.filter(item => item !== id);
+          } else {
+            watchlistIds.value.push(id);
+          }
+          updateIcons();
+        };
+
+        const setSelectedItem = async (item) => {
+          selectedItem.value = item;
+          videoKey.value = null;
+          if (!item) return;
+
+          const type = item.title ? 'movie' : 'tv';
+          try {
+            const res = await fetch(`${BASE_URL}/${type}/${item.id}/videos?api_key=${TMDB_KEY}`);
+            const data = await res.json();
+            const trailer = data.results?.find(v => v.type === 'Trailer' && v.site === 'YouTube');
+            videoKey.value = trailer?.key || null;
+          } catch (e) {
+            videoKey.value = null;
+          }
+        };
+
+        // Wizard Handlers
+        const handleAgeSubmit = () => {
+          const ageVal = parseInt(wizardSelections.value.age);
+          if (isNaN(ageVal) || ageVal < 1 || ageVal > 120) {
+            wizardError.value = "Please enter a valid age";
+          } else {
+            wizardError.value = "";
+            wizardStep.value = 1;
+          }
+        };
+
+        const handleWizardChoice = (choice) => {
+          wizardSelections.value = { ...wizardSelections.value, ...choice };
+          wizardStep.value++;
+          if (wizardStep.value === 3) {
+            calculateMatch();
+          }
+        };
+
+        const calculateMatch = () => {
+          isMatching.value = true;
+          setTimeout(() => {
+            const pool = activeContent.value;
+            const match = pool.find(item => {
+              const matchesType = wizardSelections.value.type === 'movie' ? !!item.title : !!item.name;
+              return matchesType;
+            });
+            wizardResult.value = match || pool[0];
+            isMatching.value = false;
+            updateIcons();
+          }, 1200);
+        };
+
+        const resetWizard = () => {
+          wizardStep.value = 0;
+          wizardSelections.value = { age: "", type: null, genre: "" };
+          wizardResult.value = null;
+          updateIcons();
+        };
+
+        onMounted(() => {
+          updateIcons();
+        });
+
+        return {
+          isLoggedIn, loading, activeTab, movies, tvSeries, watchlistIds, selectedItem, videoKey,
+          userProfile, tabs, wizardStep, wizardSelections, wizardResult, wizardError, isMatching, genres,
+          featured, activeContent, IMAGE_BASE, BACKDROP_BASE,
+          handleLogin, getYear, getKidsContent, getWatchlistContent, toggleWatchlist, setSelectedItem,
+          handleAgeSubmit, handleWizardChoice, resetWizard
+        };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>
